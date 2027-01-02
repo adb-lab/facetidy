@@ -6,6 +6,7 @@ edition = "2021"
 [dependencies]
 rten = { version = "0.28", features = ["random"] }
 rten-tensor = "0.28"
+heifer = { version = "1.13.0", default-features = false, features = ["heic"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "bmp", "gif", "webp", "tiff"] }
 rayon = "1"
 serde = { version = "1", features = ["derive"] }

@@ -1244,7 +1244,7 @@ function paintScan(rebuild) {
   fill(box, h('h3', { text: 'Scan for faces' }),
     h('p', { class: 'note', text: 'FaceTidy looks through the folders you tick and finds the people in them. Files are only read: nothing is moved, changed or sent anywhere. Files it has seen before are skipped, so scanning again is quick.' }),
     h('div', { class: 'setting' }, h('div', { class: 'lab', text: 'Where to look' }), chips),
-    h('div', { class: 'setting' }, h('div', { class: 'line' }, h('div', {}, h('div', { class: 'lab', text: 'Photos' }), h('div', { class: 'note', text: 'JPG, PNG, WebP, GIF, BMP and TIFF pictures.' })), swP)),
+    h('div', { class: 'setting' }, h('div', { class: 'line' }, h('div', {}, h('div', { class: 'lab', text: 'Photos' }), h('div', { class: 'note', text: 'JPG, PNG, WebP, GIF, BMP, TIFF and iPhone HEIC pictures.' })), swP)),
     h('div', { class: 'setting' }, h('div', { class: 'line' }, h('div', {}, h('div', { class: 'lab', text: 'Videos' }), h('div', { class: 'note', text: pl.ffmpeg ? 'One picture every two seconds is looked at. Videos take much longer than photos.' : 'Videos need FFmpeg, a free tool that is not on this PC yet.' })), swV),
       pl.ffmpeg ? null : h('div', { class: 'note' }, 'To add it, run this in a terminal, then close FaceTidy and open it again:', h('code', { class: 'cmd', text: 'winget install Gyan.FFmpeg.Essentials' }))),
     h('div', { class: 'setting' }, sum),

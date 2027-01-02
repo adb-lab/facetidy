@@ -36,6 +36,22 @@ priv fn ask_engine(s: State, args: Vec<str>, what: str) needs { std.sys.Process 
     fail Problem { why: "$what ${last.replace("Error: ", "")}" }
 }
 
+/// Is this a HEIC file (iPhone photos)? Most browsers cannot show one.
+pub fn is_heic(bytes: [u8]) -> bool {
+    bytes.len() >= 12 && std.text.from_utf8_lossy(bytes[4..8]) == "ftyp"
+}
+
+/// The photo as a JPEG made by the face engine, for the page to show.
+pub fn as_jpeg(s: State, path: str) -> Vec<u8> needs { std.sys.Fs, std.sys.Process } fails { Problem, std.sys.IoError } {
+    std.sys.Fs.make_dir_all(work_dir(s.data))?
+    let out = std.path.join(work_dir(s.data), "view.jpg")
+    remove_quiet(out)
+    ask_engine(s, ["jpeg", path.clone(), out.clone()], "This photo could not be opened.")?
+    let bytes = std.sys.Fs.read(out)?
+    remove_quiet(out)
+    bytes
+}
+
 /// The path of an indexed photo that can be edited.
 priv fn editable(s: State, photo: u32) -> str fails { Problem } {
     if photo.to_u64() >= s.db.photos.len() { fail Problem { why: "no such photo" } }

@@ -194,7 +194,7 @@ One firm rule: **never put real photos, faces, names or personal file paths in a
 - Blood is a very young language (pre-alpha), so the app may need changes when Blood changes.
 - Face grouping is good but not perfect: expect to merge a few groups by hand, and children's faces change a lot over the years.
 - Edited photos are always saved as JPEG.
-- It reads JPG, PNG, WebP, TIFF, BMP and GIF. iPhone HEIC photos are not supported yet.
+- It reads JPG, PNG, WebP, TIFF, BMP, GIF and iPhone HEIC photos.
 - Windows only for now.
 - Please use face grouping only on photos you have the right to organise, and respect the people in them.
 

@@ -362,7 +362,7 @@ priv fn parse_range(range: str) -> (u64, u64) {
     (start ?? 0, end ?? std.u64.MAX)
 }
 
-priv fn photo(s: State, q: [u8], range: str) -> http.Response needs { std.sys.Fs } {
+priv fn photo(s: State, q: [u8], range: str) -> http.Response needs { std.sys.Fs, std.sys.Process } {
     let unreachable = "the file is not reachable (is the drive plugged in?)"
     let .Some(id) = query_u64(q, "id") else { return problem(404, "no such photo") }
     if id >= s.db.photos.len() { return problem(404, "no such photo") }
@@ -371,6 +371,15 @@ priv fn photo(s: State, q: [u8], range: str) -> http.Response needs { std.sys.Fs
     if !s.db.photos[id].video && range.is_empty() {
         let got = try std.sys.Fs.read(path)
         if got is .Ok(bytes) {
+            if is_heic(bytes) {
+                return try {
+                    let shown = as_jpeg(s, s.db.photos[id].path)?
+                    http.Response.bytes(200, move shown).with_content_type("image/jpeg").with_header("Cache-Control", "max-age=3600")
+                } catch {
+                    Problem { why } => problem(500, why),
+                    std.sys.IoError { kind, .. } => problem(500, io_text(kind)),
+                }
+            }
             return http.Response.bytes(200, move bytes).with_content_type(kind).with_header("Cache-Control", "max-age=3600")
         }
         return problem(404, unreachable)

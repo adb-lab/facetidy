@@ -199,6 +199,13 @@ fn main() -> Result<()> {
             }
             craft::pixels(&o.positional[0], &o.positional[1], o.limit)?;
         }
+        "jpeg" => {
+            // jpeg <photo> <out file>: the photo as a JPEG, for the page to show a HEIC file
+            if o.positional.len() < 2 {
+                bail!("give the photo and the file to write");
+            }
+            std::fs::write(&o.positional[1], craft::jpeg(&o.positional[0])?)?;
+        }
         "encode" => {
             // encode <pixel file> <new jpg> [<original photo, for its date and camera facts>]
             if o.positional.len() < 2 {

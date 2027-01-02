@@ -18,11 +18,14 @@ def gradient(w, h):
 a = gradient(1600, 1200); ex = Image.Exif(); ex[0x0132] = '2019:05:04 10:11:12'; a.save(os.path.join(lib, 'pics', 'a.jpg'), quality=95, exif=ex)
 b = gradient(1200, 800); ex2 = Image.Exif(); ex2[0x0112] = 6; b.save(os.path.join(lib, 'pics', 'b.jpg'), quality=95, exif=ex2)
 c = gradient(1400, 1000); clean = c.copy(); d = ImageDraw.Draw(c); d.ellipse((690, 490, 710, 510), fill=(10, 10, 10)); c.save(os.path.join(lib, 'pics', 'c.png')); clean.save(os.path.join(root, 'c-clean.png'))
+# 4: a drawn face as an iPhone stores it: HEIC, sideways, with the turn written twice (in the file and in the camera's note), 5: a JPEG that is called .heic
+shutil.copy2(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'made-up-face.heic'), os.path.join(lib, 'pics', 'd.heic'))
+shutil.copy2(os.path.join(lib, 'pics', 'a.jpg'), os.path.join(lib, 'pics', 'e.heic'))
 vid = os.path.join(lib, 'vids', 'v.mp4')
 subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30:duration=40', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=40',
                 '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '60', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', vid], check=True)
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
-before = {p: sha(os.path.join(lib, p)) for p in ('pics/a.jpg', 'pics/b.jpg', 'pics/c.png', 'vids/v.mp4')}
+before = {p: sha(os.path.join(lib, p)) for p in ('pics/a.jpg', 'pics/b.jpg', 'pics/c.png', 'pics/d.heic', 'pics/e.heic', 'vids/v.mp4')}
 
 port = 8795; base = f'http://127.0.0.1:{port}'
 srv = subprocess.Popen([exe, 'serve', '--data', data, '--port', str(port), '--ui', ui, '--engine', os.path.join(app, 'facetidy-engine.exe')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -53,11 +56,27 @@ try:
         code, s = call('/api/scan')
         if not s['running']: break
         time.sleep(1)
-    check('scan finished', s.get('ok') and s.get('new_files') == 4, s)
-    ids = {}
+    check('scan finished', s.get('ok') and s.get('new_files') == 6, s)
+    ids = {}; recs = {}
     for n, line in enumerate(open(os.path.join(data, 'faces.jsonl'), encoding='utf-8')):
-        rec = json.loads(line); ids[os.path.basename(rec.get('path') or rec.get('p'))] = n
+        rec = json.loads(line); ids[os.path.basename(rec.get('path') or rec.get('p'))] = n; recs[n] = rec
     A, B, C, V = ids['a.jpg'], ids['b.jpg'], ids['c.png'], ids['v.mp4']
+    D, E = ids['d.heic'], ids['e.heic']
+
+    # ---- iPhone photo (HEIC)
+    check('the drawn face in the HEIC is found', (recs[D]['w'], recs[D]['h'], len(recs[D]['f'])) == (900, 1200, 1), {k: recs[D].get(k) for k in ('w', 'h', 'err')})
+    code, h = call('/photo?id=%d' % D, raw=True); seen = Image.open(io.BytesIO(h)) if code == 200 else None
+    check('the page gets the HEIC as an upright JPEG', seen is not None and seen.format == 'JPEG' and seen.size == (900, 1200), h[:60])
+    if seen: check('sky is above the sand', seen.convert('RGB').getpixel((40, 100))[2] > 200 and seen.convert('RGB').getpixel((40, 1150))[2] < 190, (seen.getpixel((40, 100)), seen.getpixel((40, 1150))))
+    code, o = call('/api/edit/open', {'photo': D}); check('HEIC opens upright in the editor', code == 200 and (o['w'], o['h']) == (900, 1200), o)
+    code, sv = call('/api/edit/save', {'photo': D, 'look': look()}); im = Image.open(sv['path']) if code == 200 else None
+    check('edited HEIC is saved as an upright JPEG with its date', im is not None and os.path.basename(sv['path']) == 'd (edited).jpg' and im.size == (900, 1200) and im.getexif().get(0x0112, 1) == 1 and im.getexif().get(0x0132) == '2019:05:04 10:11:12', sv)
+    code, o = call('/api/edit/open', {'photo': E}); check('a JPEG called .heic opens too', code == 200 and (o['w'], o['h']) == (1600, 1200), o)
+    face = next((i for i in range(9) if call('/api/face?id=%d' % i)[1].get('photo') == D), 0)
+    code, r = call('/api/move', {'faces': [face], 'name': 'Drawn'}); gen = call('/api/summary')[1]['gen']; into = os.path.join(root, 'sorted')
+    code, pv = call('/api/sort/preview', {'root': into, 'gen': gen}); check('sort would move the HEIC', code == 200 and pv['to_move'] == 1, pv)
+    code, so = call('/api/sort', {'root': into, 'expect': 1, 'gen': gen}); check('HEIC is sorted into the folder of its person', code == 200 and so['moved'] == 1 and os.path.exists(os.path.join(into, 'Drawn', 'd.heic')), so)
+    code, ub = call('/api/sort/undo', {'list': so.get('list', ''), 'gen': so.get('gen')}); check('and put back', code == 200 and ub['back'] == 1 and os.path.exists(os.path.join(lib, 'pics', 'd.heic')), ub)
 
     # ---- opening
     code, o = call('/api/edit/open', {'photo': A}); check('photo opens', code == 200 and (o['w'], o['h'], o['pw'], o['ph']) == (1600, 1200, 1400, 1050), o)
@@ -124,7 +143,7 @@ try:
         check('full-size heal removes the dot', diff(im4.crop(fb), clean.crop(fb)) < 4, diff(im4.crop(fb), clean.crop(fb)))
     else: check('full-size heal saves', False, sv4)
     code, e = call('/api/edit/save', {'photo': V, 'look': look()}); check('saving a video as a photo is refused', code == 400, e)
-    check('no work files left behind', not [f for f in os.listdir(os.path.join(data, 'edit')) if f.endswith('.raw')], os.listdir(os.path.join(data, 'edit')))
+    check('no work files left behind', not [f for f in os.listdir(os.path.join(data, 'edit')) if f.endswith(('.raw', '.jpg'))], os.listdir(os.path.join(data, 'edit')))
 
     # ---- video
     def probe(p):

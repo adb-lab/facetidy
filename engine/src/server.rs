@@ -562,6 +562,14 @@ fn handle(st: &State, mut rq: Request) {
         }
         "/photo" => {
             let Some(path) = num("id").and_then(|i| st.db.read().unwrap().photos.get(i).map(|p| p.path.clone())) else { return send_error(rq, 404, "no such photo") };
+            if matches!(crate::scan::open_photo(&path), Ok((_, true))) {
+                return match crate::craft::jpeg(&path) {
+                    Ok(jpeg) => {
+                        let _ = rq.respond(Response::from_data(jpeg).with_header(header("Content-Type", "image/jpeg")).with_header(header("Cache-Control", "max-age=3600")));
+                    }
+                    Err(e) => send_error(rq, 500, &format!("this photo could not be opened: {e}")),
+                };
+            }
             match File::open(long_path(&path)) {
                 Ok(f) => {
                     let _ = rq.respond(Response::from_file(f).with_header(header("Content-Type", content_type(&path))).with_header(header("Cache-Control", "max-age=3600")));

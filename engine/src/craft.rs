@@ -31,14 +31,25 @@ pub fn pixels(photo: &str, out: &str, max_edge: usize) -> Result<()> {
     Ok(())
 }
 
+/// The photo (turned upright) as a JPEG, for the page: most browsers cannot show a HEIC file.
+pub fn jpeg(photo: &str) -> Result<Vec<u8>> {
+    let img = crate::scan::load_photo(photo)?;
+    let mut out = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 92).encode_image(&img)?;
+    Ok(out)
+}
+
 /// The facts stored inside the original photo (date taken, camera), made fit for the edited copy:
 /// the "which way is up" note is reset because the pixels are upright already, and the small
 /// preview picture is unhooked because it would still show the photo before editing.
 fn carried_exif(from: &str) -> Option<Vec<u8>> {
     use image::ImageDecoder;
-    let reader = image::ImageReader::open(crate::scan::long_path(from)).ok()?.with_guessed_format().ok()?;
-    let mut dec = reader.into_decoder().ok()?;
-    let mut exif = dec.exif_metadata().ok()??;
+    let (file, heic) = crate::scan::open_photo(from).ok()?;
+    let mut exif = if heic {
+        heifer::read_metadata_reader(file).ok()?.exif?
+    } else {
+        image::ImageReader::new(file).with_guessed_format().ok()?.into_decoder().ok()?.exif_metadata().ok()??
+    };
     let _ = image::metadata::Orientation::remove_from_exif_chunk(&mut exif);
     if exif.len() < 14 {
         return None;

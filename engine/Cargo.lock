@@ -119,6 +119,7 @@ name = "facetidy-engine"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "heifer",
  "image",
  "rayon",
  "rten",
@@ -189,6 +190,35 @@ dependencies = [
  "crunchy",
  "zerocopy",
 ]
+
+[[package]]
+name = "heifer"
+version = "1.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5355a2f651b4b217451b3df2f21f7d8ef58084270c8beb930de1cf5cfbeb6063"
+dependencies = [
+ "heifer-core",
+ "heifer-hevc-dec",
+ "heifer-isobmff",
+]
+
+[[package]]
+name = "heifer-core"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "196ab46694f26a17c2d17f3abdbe959438611858dd013c884728c63d21f689bf"
+
+[[package]]
+name = "heifer-hevc-dec"
+version = "1.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "50b9e55e96b95095255029a9c899feb3973444aa8ccd510b748e26ed7457bbf4"
+
+[[package]]
+name = "heifer-isobmff"
+version = "1.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eb2e083f7c07e6abb979de996bbb206e050a44abb9c0e691c12c80d529c95a22"
 
 [[package]]
 name = "hermit-abi"

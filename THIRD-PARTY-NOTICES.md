@@ -24,6 +24,12 @@ The model files are not stored in this repository.
 |---|---|
 | FFmpeg | Used for videos if you have installed it yourself. It is a separate program with its own licence (LGPL/GPL); FaceTidy only starts it. https://ffmpeg.org |
 
+## HEIC photos and patents
+
+HEIC photos are read by [heifer](https://github.com/HarpeLm/Heifer), a decoder written in Rust. Its licence covers the code only.
+HEIC pictures are compressed with HEVC (H.265), which is covered by patents in many countries, and heifer comes with no patent licence.
+Whoever hands out a build of FaceTidy should check what that means where they live.
+
 ## Rust libraries built into the face engine
 
 Taken from `engine/Cargo.lock`. Each library's full licence text is in its source package on https://crates.io.
@@ -54,6 +60,10 @@ Taken from `engine/Cargo.lock`. Each library's full licence text is in its sourc
 | flate2 | 1.1.11 | MIT OR Apache-2.0 |
 | gif | 0.14.2 | MIT OR Apache-2.0 |
 | half | 2.7.1 | MIT OR Apache-2.0 |
+| heifer | 1.13.0 | MIT OR Apache-2.0 |
+| heifer-core | 1.2.0 | MIT OR Apache-2.0 |
+| heifer-hevc-dec | 1.13.0 | MIT OR Apache-2.0 |
+| heifer-isobmff | 1.12.0 | MIT OR Apache-2.0 |
 | hermit-abi | 0.5.3 | MIT OR Apache-2.0 |
 | httpdate | 1.0.4 | MIT OR Apache-2.0 |
 | image | 0.25.10 | MIT OR Apache-2.0 |

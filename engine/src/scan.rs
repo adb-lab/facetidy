@@ -3,17 +3,17 @@
 
 use crate::engine::{Det, Engine};
 use crate::store::{self, FaceRec, PhotoRec};
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
 use image::{DynamicImage, ImageDecoder, ImageReader, RgbImage};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::fs::{File, OpenOptions};
-use std::io::{BufWriter, Write};
+use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-const EXTS: [&str; 8] = ["jpg", "jpeg", "png", "bmp", "gif", "webp", "tif", "tiff"];
+const EXTS: [&str; 10] = ["jpg", "jpeg", "png", "bmp", "gif", "webp", "tif", "tiff", "heic", "heif"];
 const SKIP_DIRS: [&str; 18] = [
     "$recycle.bin",
     "system volume information",
@@ -108,8 +108,31 @@ pub fn collect_files_with(roots: &[String], exts: &[&str]) -> Vec<String> {
     out
 }
 
+/// Opens a photo and tells whether it is a HEIC, whatever its name says: phones and chat programs
+/// also hand out HEIC files called .jpg, and JPEG files called .heic.
+pub fn open_photo(path: &str) -> Result<(BufReader<File>, bool)> {
+    use heifer::FileTypeResult::{MayBe, Supported};
+    let mut file = BufReader::new(File::open(long_path(path))?);
+    let heic = matches!(heifer::check_file_type(file.fill_buf()?), Supported | MayBe);
+    Ok((file, heic))
+}
+
+/// The pixels are upright already: a HEIC file holds the turn itself, and its "which way is up"
+/// note only repeats it. The colours (Display P3 on iPhones) are turned into sRGB.
+fn load_heic(file: BufReader<File>) -> Result<RgbImage> {
+    // one thread, because the photos themselves are read in parallel
+    let options = heifer::Options::new().with_max_threads(1).with_max_pixels(MAX_PIXELS).with_fallback_to_coded_color(true);
+    let img = heifer::decode_reader_srgb_rgba8(file, &options)?;
+    let rgb = img.data.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect();
+    RgbImage::from_raw(img.width, img.height, rgb).context("the picture has an unexpected size")
+}
+
 pub fn load_photo(path: &str) -> Result<RgbImage> {
-    let mut reader = ImageReader::open(long_path(path))?.with_guessed_format()?;
+    let (file, heic) = open_photo(path)?;
+    if heic {
+        return load_heic(file);
+    }
+    let mut reader = ImageReader::new(file).with_guessed_format()?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(30_000);
     limits.max_image_height = Some(30_000);
